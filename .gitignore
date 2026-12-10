@@ -1,0 +1,7 @@
+node_modules/
+.env
+coverage/
+downloads/*
+!downloads/.gitkeep
+cypress/screenshots/
+cypress/videos/

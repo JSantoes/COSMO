@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CosmoPick</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topo">
+    <div>
+      <h1>CosmoPick</h1>
+      <p class="subtitulo">Explore. Escolha. Guarde.</p>
+    </div>
+    <nav class="abas" aria-label="Navegação principal">
+      <button type="button" class="aba ativa" data-aba="explorar">Explorar</button>
+      <button type="button" class="aba" data-aba="biblioteca" id="aba-biblioteca">Biblioteca (0)</button>
+      <button type="button" class="aba" data-aba="colecoes" id="aba-colecoes">Coleções (0)</button>
+    </nav>
+  </header>
+
+  <p id="notificacao" class="notificacao" role="status" aria-live="polite" hidden></p>
+
+  <main>
+    <!-- Visão 1: Explorar NASA -->
+    <div id="visao-explorar">
+      <div class="barra-acoes">
+        <p id="status" role="status"></p>
+        <button id="atualizar" type="button">Atualizar imagens</button>
+      </div>
+
+      <section class="secao" aria-labelledby="titulo-destaques">
+        <div class="secao-cabecalho">
+          <h2 id="titulo-destaques">Destaques do dia</h2>
+        </div>
+        <div id="destaques" class="grade grade-destaques"></div>
+      </section>
+
+      <section class="secao" aria-labelledby="titulo-descobertas">
+        <div class="secao-cabecalho">
+          <h2 id="titulo-descobertas">Descobertas</h2>
+          <span id="tema-descobertas" class="tema-badge"></span>
+        </div>
+        <div id="descobertas" class="grade grade-descobertas"></div>
+      </section>
+    </div>
+
+    <!-- Visão 2: Biblioteca pessoal -->
+    <section id="visao-biblioteca" class="secao" aria-labelledby="titulo-biblioteca" hidden>
+      <div class="secao-cabecalho">
+        <h2 id="titulo-biblioteca">Minha Biblioteca</h2>
+      </div>
+      <p id="biblioteca-vazia" class="estado-vazio" hidden>
+        Sua biblioteca ainda está vazia. Explore as imagens da NASA e salve suas favoritas!
+      </p>
+      <div id="lista-biblioteca" class="grade grade-descobertas"></div>
+    </section>
+
+    <!-- Visão 3: Coleções pessoais -->
+    <section id="visao-colecoes" class="secao" aria-labelledby="titulo-colecoes" hidden>
+      <div id="colecoes-listagem">
+        <div class="secao-cabecalho secao-cabecalho-entre">
+          <h2 id="titulo-colecoes">Minhas Coleções</h2>
+          <button type="button" id="botao-nova-colecao">Nova coleção</button>
+        </div>
+        <p id="colecoes-vazia" class="estado-vazio" hidden>
+          Nenhuma coleção criada ainda. Crie uma coleção para organizar as imagens da sua biblioteca.
+        </p>
+        <div id="lista-colecoes" class="grade grade-descobertas"></div>
+      </div>
+
+      <div id="colecao-detalhe" hidden>
+        <div class="secao-cabecalho secao-cabecalho-entre">
+          <button type="button" class="botao-secundario" id="voltar-colecoes">← Voltar para coleções</button>
+          <div class="acoes-linha">
+            <button type="button" class="botao-secundario" id="editar-colecao-aberta">Editar</button>
+            <button type="button" class="botao-perigo" id="excluir-colecao-aberta">Excluir coleção</button>
+          </div>
+        </div>
+
+        <div class="painel-colecao">
+          <h2 id="colecao-detalhe-nome"></h2>
+          <p id="colecao-detalhe-descricao" class="meta"></p>
+
+          <form id="form-adicionar-na-colecao" class="linha-adicionar">
+            <label for="select-imagem-colecao">Adicionar da biblioteca:</label>
+            <select id="select-imagem-colecao"></select>
+            <button type="submit">Adicionar à coleção</button>
+          </form>
+        </div>
+
+        <p id="colecao-imagens-vazia" class="estado-vazio" hidden>
+          Esta coleção ainda não possui imagens associadas.
+        </p>
+        <div id="colecao-detalhe-imagens" class="grade grade-descobertas"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Detalhes da imagem -->
+  <dialog id="detalhes">
+    <div class="modal-topo">
+      <span id="detalhe-status-salva" class="selo-salva" hidden>Salva na biblioteca</span>
+      <form method="dialog"><button type="submit" class="botao-secundario">Fechar</button></form>
+    </div>
+    <img id="detalhe-imagem" alt="">
+    <h2 id="detalhe-titulo"></h2>
+    <p id="detalhe-info" class="meta"></p>
+    <p id="detalhe-descricao" lang="en"></p>
+    <div id="detalhe-acoes" class="acoes-linha"></div>
+  </dialog>
+
+  <!-- Modal: Criar / Editar coleção -->
+  <dialog id="modal-colecao">
+    <form id="form-colecao" class="form-modal">
+      <h2 id="modal-colecao-titulo">Nova coleção</h2>
+      <label for="colecao-nome">Nome *</label>
+      <input id="colecao-nome" name="nome" type="text" maxlength="100" required placeholder="Ex.: Nebulosas Favoritas">
+      <label for="colecao-descricao">Descrição</label>
+      <textarea id="colecao-descricao" name="descricao" rows="3" placeholder="Descrição opcional da coleção"></textarea>
+      <div class="acoes-linha acoes-fim">
+        <button type="button" class="botao-secundario" id="cancelar-colecao">Cancelar</button>
+        <button type="submit" id="salvar-colecao">Salvar coleção</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Adicionar imagem da biblioteca a uma coleção -->
+  <dialog id="modal-vincular">
+    <form id="form-vincular" class="form-modal">
+      <h2>Adicionar à coleção</h2>
+      <p id="vincular-imagem-titulo" class="meta"></p>
+      <label for="vincular-colecao-select">Escolha a coleção</label>
+      <select id="vincular-colecao-select" required></select>
+      <div class="acoes-linha acoes-fim">
+        <button type="button" class="botao-secundario" id="cancelar-vincular">Cancelar</button>
+        <button type="submit">Adicionar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
