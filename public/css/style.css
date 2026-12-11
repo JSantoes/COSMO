@@ -112,7 +112,7 @@ dialog {
   width: min(55rem, 94vw); background: var(--painel); color: var(--texto);
   border: 1px solid var(--painel-borda); border-radius: 8px; padding: 1.25rem;
 }
-#modal-colecao, #modal-vincular { width: min(30rem, 94vw); }
+#modal-colecao, #modal-vincular, #modal-imagem { width: min(32rem, 94vw); }
 dialog::backdrop { background: rgb(0 0 0 / .8); }
 .modal-topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 dialog img { display: block; max-width: 100%; max-height: 60vh; margin: 1rem auto; border-radius: 4px; }

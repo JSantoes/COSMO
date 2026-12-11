@@ -263,4 +263,54 @@ describe('CosmoPick — Testes de Sistema (E2E)', () => {
     cy.get('#status').should('contain.text', 'Não foi possível consultar a NASA. Tente novamente.');
     cy.get('header h1').should('have.text', 'CosmoPick');
   });
+
+  it('E2E-06: edita uma imagem salva, confirma a atualização na interface e verifica a persistência após recarregar a página', () => {
+    cy.visit('/');
+    cy.wait('@buscarNasa');
+
+    // 1. Salva a imagem na biblioteca (fluxo real com backend Express + PostgreSQL)
+    cy.contains('#destaques .card', '[CYPRESS] Nebulosa de Órion')
+      .contains('button', 'Salvar na biblioteca')
+      .click();
+    cy.get('#notificacao').should('be.visible').and('contain.text', 'salva na biblioteca');
+
+    // 2. Acessa a Biblioteca e abre o modal de edição da imagem salva
+    cy.get('#aba-biblioteca').click();
+    cy.contains('#lista-biblioteca .card', '[CYPRESS] Nebulosa de Órion')
+      .should('be.visible')
+      .contains('button', 'Editar')
+      .click();
+
+    cy.get('dialog#modal-imagem').should('have.attr', 'open');
+    cy.get('#imagem-titulo').should('have.value', '[CYPRESS] Nebulosa de Órion');
+
+    // 3. Altera os metadados autorizados e envia o PUT real para a API
+    cy.get('#imagem-titulo').clear().type('[CYPRESS] Nebulosa de Órion Editada');
+    cy.get('#imagem-descricao').clear().type('Descrição atualizada e persistida no PostgreSQL.');
+    cy.get('#imagem-data').clear().type('2026-12-10');
+    cy.get('#imagem-credito').clear().type('NASA / Hubble / Revisado');
+    cy.get('#form-imagem').submit();
+
+    // 4. Confirma atualização imediata na interface
+    cy.get('dialog#modal-imagem').should('not.have.attr', 'open');
+    cy.get('#notificacao').should('be.visible').and('contain.text', 'Imagem atualizada com sucesso');
+    cy.contains('#lista-biblioteca .card', '[CYPRESS] Nebulosa de Órion Editada')
+      .should('be.visible')
+      .and('contain.text', 'NASA / Hubble / Revisado');
+
+    // 5. Recarrega a página e confirma que os dados vieram persistidos do PostgreSQL
+    cy.reload();
+    cy.wait('@buscarNasa');
+    cy.get('#aba-biblioteca').click();
+
+    cy.contains('#lista-biblioteca .card', '[CYPRESS] Nebulosa de Órion Editada')
+      .should('be.visible')
+      .contains('button', 'Ver detalhes')
+      .click();
+
+    cy.get('dialog#detalhes').should('have.attr', 'open');
+    cy.get('#detalhe-titulo').should('have.text', '[CYPRESS] Nebulosa de Órion Editada');
+    cy.get('#detalhe-info').should('contain.text', 'NASA / Hubble / Revisado');
+    cy.get('#detalhe-descricao').should('have.text', 'Descrição atualizada e persistida no PostgreSQL.');
+  });
 });

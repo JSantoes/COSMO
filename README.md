@@ -12,11 +12,11 @@ O **CosmoPick** é uma aplicação web para exploração, seleção e organizaç
   - **Destaques do dia (2 imagens):** obtidas aleatoriamente da *NASA Astronomy Picture of the Day (APOD)* (`count=2`), filtrando vídeos e entradas inválidas (com contingência automática para o acervo APOD da NASA em caso de limite `HTTP 429` ou indisponibilidade temporária).
   - **Descobertas (3 imagens):** obtidas da *NASA Image and Video Library* a partir do sorteio de um entre 12 temas astronômicos curados (*Terra, Lua, Sol, Sistema Solar, Planetas, Galáxias, Nebulosas, Estrelas, Buracos negros, Astronautas, Exploração espacial* e *Telescópios espaciais*).
 - **Visualização de detalhes:** modal com imagem em alta resolução, título, data de publicação, origem, créditos e descrição completa.
-- **Biblioteca pessoal (`/api/imagens`):**
+- **Biblioteca pessoal (`/api/imagens` — CRUD completo):**
   - Salvamento dos metadados e URLs das imagens no PostgreSQL (sem gravar binários no banco).
   - Prevenção de duplicidade pelo identificador da NASA (`nasa_id`) ou hash SHA-256 da URL.
   - Indicação visual (`✓ Salva na biblioteca`) nos cards e no modal de detalhes.
-  - Consulta de todas as imagens salvas, estado vazio informativo e exclusão da biblioteca.
+  - Consulta de todas as imagens salvas, edição de metadados (título, descrição, data de publicação, crédito e URL preservando o `nasa_id` e vínculos com coleções), estado vazio informativo e exclusão da biblioteca.
 - **Coleções pessoais (`/api/colecoes`):**
   - Criação, listagem, visualização de detalhes, edição de nome/descrição e exclusão de coleções.
   - Associação de uma imagem salva a uma ou mais coleções e remoção da imagem de uma coleção sem excluí-la da biblioteca.
@@ -119,8 +119,8 @@ Acesse no navegador: **http://localhost:3000**
 ### Principais Endpoints da API
 - `GET /api/health` — status de saúde da aplicação.
 - `GET /api/nasa/imagens` — retorna `{ tema, destaques, descobertas }` (2 destaques APOD + 3 descobertas temáticas).
-- `GET /api/imagens` | `GET /api/imagens/:id` | `POST /api/imagens` | `DELETE /api/imagens/:id` — biblioteca pessoal.
-- `GET /api/colecoes` | `GET /api/colecoes/:id` | `POST /api/colecoes` | `PUT /api/colecoes/:id` | `DELETE /api/colecoes/:id` — coleções pessoais.
+- `GET /api/imagens` | `GET /api/imagens/:id` | `POST /api/imagens` | `PUT /api/imagens/:id` | `DELETE /api/imagens/:id` — CRUD completo da biblioteca pessoal.
+- `GET /api/colecoes` | `GET /api/colecoes/:id` | `POST /api/colecoes` | `PUT /api/colecoes/:id` | `DELETE /api/colecoes/:id` — CRUD completo de coleções pessoais.
 - `POST /api/colecoes/:id/imagens` | `DELETE /api/colecoes/:id/imagens/:imagemId` — associação e remoção de imagens em coleções.
 
 ---

@@ -125,6 +125,27 @@
     </form>
   </dialog>
 
+  <!-- Modal: Editar metadados da imagem salva -->
+  <dialog id="modal-imagem">
+    <form id="form-imagem" class="form-modal">
+      <h2>Editar imagem</h2>
+      <label for="imagem-titulo">Título *</label>
+      <input id="imagem-titulo" name="titulo" type="text" maxlength="255" required>
+      <label for="imagem-descricao">Descrição</label>
+      <textarea id="imagem-descricao" name="descricao" rows="3" placeholder="Descrição opcional da imagem"></textarea>
+      <label for="imagem-data">Data de publicação</label>
+      <input id="imagem-data" name="data" type="date">
+      <label for="imagem-credito">Crédito</label>
+      <input id="imagem-credito" name="credito" type="text" placeholder="Ex.: NASA / ESA / Hubble">
+      <label for="imagem-url">URL da imagem *</label>
+      <input id="imagem-url" name="urlOriginal" type="url" required>
+      <div class="acoes-linha acoes-fim">
+        <button type="button" class="botao-secundario" id="cancelar-imagem">Cancelar</button>
+        <button type="submit" id="salvar-imagem">Salvar alterações</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Modal: Adicionar imagem da biblioteca a uma coleção -->
   <dialog id="modal-vincular">
     <form id="form-vincular" class="form-modal">

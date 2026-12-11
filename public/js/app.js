@@ -29,6 +29,7 @@ const estado = {
   colecoes: [],
   colecaoAberta: null,
   editandoColecaoId: null,
+  editandoImagemId: null,
   imagemParaVincular: null
 };
 
@@ -119,13 +120,14 @@ function alternarAba(nomeAba) {
 
 function abrirDetalhes(imagem) {
   const salva = buscarSalva(imagem);
+  const exibida = salva || imagem;
   const dialog = document.getElementById('detalhes');
   document.getElementById('detalhe-status-salva').hidden = !salva;
-  mostrarImagem(document.getElementById('detalhe-imagem'), imagem);
-  document.getElementById('detalhe-titulo').textContent = imagem.titulo;
+  mostrarImagem(document.getElementById('detalhe-imagem'), exibida);
+  document.getElementById('detalhe-titulo').textContent = exibida.titulo;
   document.getElementById('detalhe-info').textContent =
-    montarMetadados(salva || imagem) || 'Data e crédito não informados';
-  document.getElementById('detalhe-descricao').textContent = imagem.descricao || '';
+    montarMetadados(exibida) || 'Data e crédito não informados';
+  document.getElementById('detalhe-descricao').textContent = exibida.descricao || '';
 
   const acoesEl = document.getElementById('detalhe-acoes');
   const botaoSalvar = criar(
@@ -146,10 +148,14 @@ function abrirDetalhes(imagem) {
   acoesEl.replaceChildren(botaoSalvar);
 
   if (salva) {
+    const botaoEditar = criar('button', 'Editar', 'botao-secundario');
+    botaoEditar.type = 'button';
+    botaoEditar.onclick = () => abrirModalImagem(salva);
+
     const botaoColecao = criar('button', 'Adicionar à coleção', 'botao-secundario');
     botaoColecao.type = 'button';
     botaoColecao.onclick = () => abrirModalVincular(salva);
-    acoesEl.append(botaoColecao);
+    acoesEl.append(botaoEditar, botaoColecao);
   }
 
   if (!dialog.open) dialog.showModal();
@@ -206,6 +212,10 @@ function criarCardBiblioteca(imagem) {
   botaoDetalhes.type = 'button';
   botaoDetalhes.onclick = () => abrirDetalhes(imagem);
 
+  const botaoEditar = criar('button', 'Editar', 'botao-secundario');
+  botaoEditar.type = 'button';
+  botaoEditar.onclick = () => abrirModalImagem(imagem);
+
   const botaoColecao = criar('button', 'Adicionar à coleção');
   botaoColecao.type = 'button';
   botaoColecao.onclick = () => abrirModalVincular(imagem);
@@ -214,7 +224,7 @@ function criarCardBiblioteca(imagem) {
   botaoExcluir.type = 'button';
   botaoExcluir.onclick = () => removerDaBiblioteca(imagem.id);
 
-  acoes.append(botaoDetalhes, botaoColecao, botaoExcluir);
+  acoes.append(botaoDetalhes, botaoEditar, botaoColecao, botaoExcluir);
   corpo.append(acoes);
   card.append(foto, corpo);
   return card;
@@ -392,6 +402,16 @@ async function removerDaBiblioteca(imagemId) {
   }
 }
 
+function abrirModalImagem(imagem) {
+  estado.editandoImagemId = imagem.id;
+  document.getElementById('imagem-titulo').value = imagem.titulo || '';
+  document.getElementById('imagem-descricao').value = imagem.descricao || '';
+  document.getElementById('imagem-data').value = imagem.data || '';
+  document.getElementById('imagem-credito').value = imagem.credito || '';
+  document.getElementById('imagem-url').value = imagem.urlOriginal || '';
+  document.getElementById('modal-imagem').showModal();
+}
+
 function abrirModalColecao(colecao = null) {
   estado.editandoColecaoId = colecao ? colecao.id : null;
   document.getElementById('modal-colecao-titulo').textContent =
@@ -468,6 +488,9 @@ document.getElementById('botao-nova-colecao').addEventListener('click', () => ab
 document.getElementById('cancelar-colecao').addEventListener('click', () => {
   document.getElementById('modal-colecao').close();
 });
+document.getElementById('cancelar-imagem').addEventListener('click', () => {
+  document.getElementById('modal-imagem').close();
+});
 document.getElementById('cancelar-vincular').addEventListener('click', () => {
   document.getElementById('modal-vincular').close();
 });
@@ -483,6 +506,35 @@ document.getElementById('editar-colecao-aberta').addEventListener('click', () =>
 
 document.getElementById('excluir-colecao-aberta').addEventListener('click', () => {
   if (estado.colecaoAberta) excluirColecao(estado.colecaoAberta.id);
+});
+
+document.getElementById('form-imagem').addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  if (!estado.editandoImagemId) return;
+  const corpo = {
+    titulo: document.getElementById('imagem-titulo').value,
+    descricao: document.getElementById('imagem-descricao').value,
+    data: document.getElementById('imagem-data').value,
+    credito: document.getElementById('imagem-credito').value,
+    urlOriginal: document.getElementById('imagem-url').value
+  };
+  try {
+    const atualizada = await api(`/api/imagens/${estado.editandoImagemId}`, {
+      method: 'PUT',
+      body: corpo
+    });
+    document.getElementById('modal-imagem').close();
+    notificar('Imagem atualizada com sucesso.');
+    await carregarBiblioteca();
+    if (estado.colecaoAberta) {
+      await abrirDetalheColecao(estado.colecaoAberta.id);
+    }
+    if (document.getElementById('detalhes').open) {
+      abrirDetalhes(atualizada);
+    }
+  } catch (erro) {
+    notificar(erro.message, true);
+  }
 });
 
 document.getElementById('form-colecao').addEventListener('submit', async (evento) => {

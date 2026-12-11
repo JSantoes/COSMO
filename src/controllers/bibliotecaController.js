@@ -26,6 +26,15 @@ async function salvar(req, res) {
   }
 }
 
+async function atualizar(req, res) {
+  try {
+    const imagem = await bibliotecaService.atualizarImagem(req.params.id, req.body);
+    res.json(imagem);
+  } catch (erro) {
+    responderErro(res, erro, 'Não foi possível atualizar a imagem na biblioteca.');
+  }
+}
+
 async function remover(req, res) {
   try {
     await bibliotecaService.removerImagem(req.params.id);
@@ -35,4 +44,4 @@ async function remover(req, res) {
   }
 }
 
-module.exports = { listar, detalhar, salvar, remover };
+module.exports = { listar, detalhar, salvar, atualizar, remover };

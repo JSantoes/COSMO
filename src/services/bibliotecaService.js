@@ -69,6 +69,86 @@ function normalizarDadosImagem(dados = {}) {
   };
 }
 
+function validarDataIsoOpcional(valor) {
+  const texto = String(valor ?? '').trim();
+  if (!texto) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) {
+    throw new ErroAplicacao('A data de publicação deve estar no formato AAAA-MM-DD.', 400);
+  }
+  const data = new Date(`${texto}T00:00:00Z`);
+  if (Number.isNaN(data.getTime()) || data.toISOString().slice(0, 10) !== texto) {
+    throw new ErroAplicacao('A data de publicação informada é inválida.', 400);
+  }
+  return texto;
+}
+
+function prepararAtualizacaoImagem(dados = {}, imagemAtual) {
+  if (!dados || typeof dados !== 'object' || Array.isArray(dados)) {
+    throw new ErroAplicacao('Dados de atualização inválidos.', 400);
+  }
+
+  const titulo = String(dados.titulo ?? '').trim();
+  if (!titulo) throw new ErroAplicacao('O título da imagem é obrigatório.', 400);
+  if (titulo.length > 255) throw new ErroAplicacao('O título deve ter no máximo 255 caracteres.', 400);
+
+  const temUrlOriginal = dados.urlOriginal !== undefined || dados.url_original !== undefined;
+  const urlOriginal = temUrlOriginal
+    ? String(dados.urlOriginal ?? dados.url_original ?? '').trim()
+    : imagemAtual.urlOriginal;
+  if (!urlOriginal || !/^https?:\/\/\S+$/i.test(urlOriginal)) {
+    throw new ErroAplicacao('A URL da imagem é obrigatória e deve ser válida.', 400);
+  }
+
+  const temUrlMiniatura = dados.urlMiniatura !== undefined || dados.url_miniatura !== undefined;
+  let urlMiniatura;
+  if (temUrlMiniatura) {
+    const minBruta = String(dados.urlMiniatura ?? dados.url_miniatura ?? '').trim();
+    if (!minBruta) {
+      urlMiniatura = urlOriginal;
+    } else if (!/^https?:\/\/\S+$/i.test(minBruta)) {
+      throw new ErroAplicacao('A URL da miniatura deve ser válida.', 400);
+    } else {
+      urlMiniatura = minBruta;
+    }
+  } else if (temUrlOriginal && imagemAtual.urlMiniatura === imagemAtual.urlOriginal) {
+    urlMiniatura = urlOriginal;
+  } else {
+    urlMiniatura = imagemAtual.urlMiniatura || urlOriginal;
+  }
+
+  const temData = dados.data !== undefined || dados.data_referencia !== undefined;
+  const dataReferencia = temData
+    ? validarDataIsoOpcional(dados.data ?? dados.data_referencia)
+    : (imagemAtual.data || null);
+
+  const descricao = dados.descricao !== undefined
+    ? (dados.descricao !== null && String(dados.descricao).trim() ? String(dados.descricao).trim() : null)
+    : (imagemAtual.descricao || null);
+
+  const credito = dados.credito !== undefined
+    ? (dados.credito !== null && String(dados.credito).trim() ? String(dados.credito).trim() : null)
+    : (imagemAtual.credito || null);
+
+  const origem = dados.origem !== undefined && String(dados.origem).trim()
+    ? normalizarOrigem(dados.origem)
+    : (imagemAtual.origem || 'NASA');
+
+  // Campos internos e identificadores (id, nasaId, salvoEm, destaque) são preservados da imagem atual
+  return {
+    id: imagemAtual.id,
+    nasaId: imagemAtual.nasaId,
+    salvoEm: imagemAtual.salvoEm,
+    destaque: Boolean(imagemAtual.destaque),
+    titulo,
+    descricao,
+    dataReferencia,
+    origem,
+    urlOriginal,
+    urlMiniatura,
+    credito
+  };
+}
+
 async function listarImagensSalvas() {
   const { rows } = await pool.query(
     `SELECT id, nasa_id, titulo, descricao, data_referencia, origem,
@@ -149,6 +229,49 @@ async function salvarImagem(dados) {
   }
 }
 
+async function atualizarImagem(id, dados) {
+  const imagemId = validarIdPositivo(id, 'ID da imagem');
+  const atualRes = await pool.query(
+    `SELECT id, nasa_id, titulo, descricao, data_referencia, origem,
+            url_original, url_miniatura, credito, destaque, salvo_em
+       FROM imagens
+      WHERE id = $1`,
+    [imagemId]
+  );
+  if (atualRes.rows.length === 0) {
+    throw new ErroAplicacao('Imagem não encontrada na biblioteca.', 404);
+  }
+
+  const imagemAtual = paraImagemSalva(atualRes.rows[0]);
+  const preparada = prepararAtualizacaoImagem(dados, imagemAtual);
+
+  const { rows } = await pool.query(
+    `UPDATE imagens
+        SET titulo = $1,
+            descricao = $2,
+            data_referencia = $3,
+            origem = $4,
+            url_original = $5,
+            url_miniatura = $6,
+            credito = $7
+      WHERE id = $8
+      RETURNING id, nasa_id, titulo, descricao, data_referencia, origem,
+                url_original, url_miniatura, credito, destaque, salvo_em`,
+    [
+      preparada.titulo,
+      preparada.descricao,
+      preparada.dataReferencia,
+      preparada.origem,
+      preparada.urlOriginal,
+      preparada.urlMiniatura,
+      preparada.credito,
+      imagemId
+    ]
+  );
+
+  return paraImagemSalva(rows[0]);
+}
+
 async function removerImagem(id) {
   const imagemId = validarIdPositivo(id, 'ID da imagem');
   const { rowCount } = await pool.query('DELETE FROM imagens WHERE id = $1', [imagemId]);
@@ -158,8 +281,10 @@ async function removerImagem(id) {
 module.exports = {
   paraImagemSalva,
   normalizarDadosImagem,
+  prepararAtualizacaoImagem,
   listarImagensSalvas,
   buscarImagemPorId,
   salvarImagem,
+  atualizarImagem,
   removerImagem
 };

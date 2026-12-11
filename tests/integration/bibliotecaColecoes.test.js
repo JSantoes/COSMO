@@ -112,6 +112,103 @@ describe('Biblioteca pessoal (/api/imagens)', () => {
     expect((await request(app).get('/api/imagens/99999999')).status).toBe(404);
     expect((await request(app).delete('/api/imagens/99999999')).status).toBe(404);
   });
+
+  test('atualiza uma imagem existente (HTTP 200), persiste na consulta posterior e preserva nasaId sem criar segunda imagem', async () => {
+    const criada = (await request(app).post('/api/imagens').send(criarPayloadImagem('update-1'))).body;
+
+    const putRes = await request(app)
+      .put(`/api/imagens/${criada.id}`)
+      .send({
+        id: 999999,
+        nasaId: 'tentativa-alterar-nasa-id',
+        titulo: '[JEST] Nebulosa Atualizada',
+        descricao: 'Descrição editada no teste de integração',
+        data: '2026-12-09',
+        credito: 'NASA / JWST Revisado',
+        urlOriginal: 'https://images-assets.nasa.gov/image/jest-test-update-1/novo.jpg'
+      });
+
+    expect(putRes.status).toBe(200);
+    expect(putRes.body).toMatchObject({
+      id: criada.id,
+      nasaId: criada.nasaId,
+      titulo: '[JEST] Nebulosa Atualizada',
+      descricao: 'Descrição editada no teste de integração',
+      data: '2026-12-09',
+      credito: 'NASA / JWST Revisado',
+      urlOriginal: 'https://images-assets.nasa.gov/image/jest-test-update-1/novo.jpg'
+    });
+
+    // Consulta posterior confirmando persistência no PostgreSQL
+    const consultaRes = await request(app).get(`/api/imagens/${criada.id}`);
+    expect(consultaRes.status).toBe(200);
+    expect(consultaRes.body).toMatchObject({
+      id: criada.id,
+      nasaId: `${PREFIXO_NASA}update-1`,
+      titulo: '[JEST] Nebulosa Atualizada',
+      descricao: 'Descrição editada no teste de integração',
+      data: '2026-12-09',
+      credito: 'NASA / JWST Revisado'
+    });
+
+    // Garante que não foi criada uma segunda imagem nem alterado o nasa_id no banco
+    const contagem = await pool.query(
+      'SELECT COUNT(*)::int AS total FROM imagens WHERE nasa_id LIKE $1 OR titulo = $2',
+      [`${PREFIXO_NASA}update-%`, '[JEST] Nebulosa Atualizada']
+    );
+    expect(contagem.rows[0].total).toBe(1);
+  });
+
+  test('retorna 404 ao atualizar imagem inexistente e 400 para dados ou ID inválidos no PUT', async () => {
+    const criada = (await request(app).post('/api/imagens').send(criarPayloadImagem('update-erros'))).body;
+
+    expect(
+      (await request(app).put('/api/imagens/99999999').send({ titulo: 'Não existe' })).status
+    ).toBe(404);
+    expect(
+      (await request(app).put('/api/imagens/abc').send({ titulo: 'ID inválido' })).status
+    ).toBe(400);
+    expect(
+      (await request(app).put(`/api/imagens/${criada.id}`).send({ titulo: '   ' })).status
+    ).toBe(400);
+    expect(
+      (await request(app).put(`/api/imagens/${criada.id}`).send({
+        titulo: 'Título válido',
+        urlOriginal: 'url-invalida'
+      })).status
+    ).toBe(400);
+    expect(
+      (await request(app).put(`/api/imagens/${criada.id}`).send({
+        titulo: 'Título válido',
+        data: '2026-99-99'
+      })).status
+    ).toBe(400);
+  });
+
+  test('preserva os relacionamentos da imagem com suas coleções após a atualização', async () => {
+    const img = (await request(app).post('/api/imagens').send(criarPayloadImagem('update-rel'))).body;
+    const col1 = (await request(app).post('/api/colecoes').send({ nome: `${PREFIXO_COLECAO}Update Rel 1` })).body;
+    const col2 = (await request(app).post('/api/colecoes').send({ nome: `${PREFIXO_COLECAO}Update Rel 2` })).body;
+
+    await request(app).post(`/api/colecoes/${col1.id}/imagens`).send({ imagemId: img.id });
+    await request(app).post(`/api/colecoes/${col2.id}/imagens`).send({ imagemId: img.id });
+
+    const putRes = await request(app)
+      .put(`/api/imagens/${img.id}`)
+      .send({
+        titulo: '[JEST] Imagem Com Coleções Preservadas',
+        descricao: 'Metadados atualizados mantendo vínculos'
+      });
+    expect(putRes.status).toBe(200);
+
+    const imgDetalhe = await request(app).get(`/api/imagens/${img.id}`);
+    expect(imgDetalhe.status).toBe(200);
+    expect(imgDetalhe.body.colecoes.map((c) => c.id).sort()).toEqual([col1.id, col2.id].sort());
+
+    const col1Detalhe = await request(app).get(`/api/colecoes/${col1.id}`);
+    expect(col1Detalhe.body.imagens).toHaveLength(1);
+    expect(col1Detalhe.body.imagens[0].titulo).toBe('[JEST] Imagem Com Coleções Preservadas');
+  });
 });
 
 describe('Coleções pessoais e relacionamentos (/api/colecoes)', () => {
