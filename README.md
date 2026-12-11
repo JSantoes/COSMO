@@ -131,12 +131,12 @@ Acesse no navegador: **http://localhost:3000**
 
 ### 1. Executar apenas os Testes Unitários (Jest)
 ```bash
-npm test -- tests/unit
+npm run test:unit
 ```
 
 ### 2. Executar apenas os Testes de Integração (Jest + Supertest + PostgreSQL)
 ```bash
-npm test -- tests/integration
+npm run test:integration
 ```
 
 ### 3. Executar todos os testes Jest (Unitários + Integração)
@@ -146,7 +146,7 @@ npm test
 
 ### 4. Executar os Testes de Sistema / E2E (Cypress)
 
-Os testes E2E exigem que a aplicação esteja rodando em `http://localhost:3000`:
+Os testes E2E (`cypress/e2e/cosmopick.cy.js`) utilizam `cy.intercept` para controlar os dados da NASA e interagem com o backend e o PostgreSQL reais (isolando registros com o prefixo `[CYPRESS]`). Eles exigem que a aplicação esteja rodando em `http://localhost:3000`:
 
 1. Em um terminal, inicie o servidor:
    ```bash
@@ -160,12 +160,6 @@ Os testes E2E exigem que a aplicação esteja rodando em `http://localhost:3000`
    ```bash
    npm run cy:open
    ```
-
-> **Nota para terminais integrados no Windows (VS Code / IDEs baseadas em Electron):** caso o terminal exporte `ELECTRON_RUN_AS_NODE=1`, limpe a variável na sessão antes de iniciar o Cypress:
-> ```powershell
-> Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
-> npm run cy:run
-> ```
 
 ---
 

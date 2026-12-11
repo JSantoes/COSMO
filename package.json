@@ -8,9 +8,11 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "jest --runInBand",
+    "test:unit": "jest tests/unit --runInBand",
+    "test:integration": "jest tests/integration --runInBand",
     "test:coverage": "jest --runInBand --coverage",
-    "cy:open": "cypress open",
-    "cy:run": "cypress run"
+    "cy:open": "node -e \"delete process.env.ELECTRON_RUN_AS_NODE; process.exit(require('child_process').spawnSync(process.execPath, ['node_modules/cypress/bin/cypress', 'open'], { stdio: 'inherit' }).status ?? 1)\"",
+    "cy:run": "node -e \"delete process.env.ELECTRON_RUN_AS_NODE; process.exit(require('child_process').spawnSync(process.execPath, ['node_modules/cypress/bin/cypress', 'run'], { stdio: 'inherit' }).status ?? 1)\""
   },
   "engines": {
     "node": ">=22"
